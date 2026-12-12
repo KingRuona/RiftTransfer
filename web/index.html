@@ -1,11 +1,17 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0c0b18">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Rift">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>RiftTransfer</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/web/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/web/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/web/style.css">
 </head>
 <body>
@@ -19,9 +25,9 @@
       <div class="side-label">WORKSPACE</div>
       <nav>
         <button class="nav-item active" data-page="home">⌂ <span>Overview</span></button>
-        <button class="nav-item" data-page="send">↗ <span>Send files</span></button>
-        <button class="nav-item" data-page="receive">↙ <span>Receive files</span></button>
-        <button class="nav-item" data-page="devices">▦ <span>Devices</span><span id="pending-badge" class="badge hidden">0</span></button>
+        <button class="nav-item" data-page="send">↗ <span>Send</span></button>
+        <button class="nav-item" data-page="receive">↙ <span>Inbox</span></button>
+        <button class="nav-item admin-only hidden" data-page="devices">▦ <span>Devices</span><span id="pending-badge" class="badge hidden">0</span></button>
         <button class="nav-item" data-page="history">◷ <span>History</span></button>
       </nav>
 
@@ -53,10 +59,27 @@
             <p>Transfer photos, videos, documents and more across your local network. Every new device requires your approval.</p>
             <div class="hero-actions">
               <button class="button primary" data-page="send">↑ Send files</button>
-              <button class="button secondary" data-page="receive">↓ Receive files</button>
+              <button class="button secondary" data-page="receive">↓ Open inbox</button>
+              <button class="button secondary admin-only hidden js-open-folder" type="button">📂 Open Received folder</button>
             </div>
           </div>
           <div class="hero-orb" aria-hidden="true"><div class="orb-core">R</div></div>
+        </div>
+
+        <!-- Shown on a phone that is not paired yet -->
+        <div class="panel guest-only hidden" id="manual-pair">
+          <div class="panel-heading"><div><span class="eyebrow">NOT PAIRED YET</span><h3>Enter the pairing code</h3></div></div>
+          <p class="muted">On the PC, look under the QR code for the pairing code and type it here. (Scanning the QR code with your camera works too.)</p>
+          <div class="inline-form">
+            <input id="manual-code" type="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Pairing code" aria-label="Pairing code">
+            <button class="button primary" id="manual-pair-btn" type="button">Pair this device</button>
+          </div>
+        </div>
+
+        <!-- Shown on a paired phone that is still using the browser -->
+        <div class="panel device-only hidden" id="install-tip">
+          <div class="panel-heading"><div><span class="eyebrow">TIP</span><h3>Put RiftTransfer on your home screen</h3></div><button class="text-button" id="dismiss-tip" type="button">Dismiss</button></div>
+          <p class="muted" id="install-tip-text"></p>
         </div>
 
         <div class="stats-grid">
@@ -65,14 +88,14 @@
           <div class="stat-card"><span>NETWORK</span><strong class="stat-small" id="stat-ip">—</strong><small>Local address</small></div>
         </div>
 
-        <div class="content-grid">
+        <div class="content-grid admin-only hidden">
           <div class="panel">
             <div class="panel-heading"><div><span class="eyebrow">QUICK CONNECT</span><h3>Pair a device</h3></div><span class="mini-icon">⌁</span></div>
             <p class="muted">Scan this QR code on your phone. You must approve its request on this PC before it can transfer files.</p>
             <div class="qr-wrap"><img id="pair-qr" alt="Device pairing QR code" class="qr-image hidden"><div id="qr-placeholder" class="qr-placeholder">QR<br>CODE</div></div>
-            <div id="pair-code-label" class="pair-code">Generate a pairing code</div>
+            <div id="pair-code-label" class="pair-code">Generating a pairing code…</div>
             <p id="pair-expiry" class="muted small center"></p>
-            <button class="button primary full" id="generate-qr">Generate pairing QR</button>
+            <button class="button primary full" id="generate-qr">New pairing QR</button>
           </div>
 
           <div class="panel">
@@ -91,14 +114,15 @@
 
       <!-- SEND -->
       <section class="page" id="page-send">
-        <div class="page-intro"><p>Send files from this PC to an approved device.</p></div>
+        <div class="page-intro"><p id="send-intro">Send files to another device.</p></div>
         <div class="panel">
-          <label class="field-label" for="send-target">SEND TO DEVICE</label>
+          <label class="field-label" for="send-target">SEND TO</label>
           <select id="send-target"><option value="">Choose an approved device</option></select>
+          <p class="hint" id="send-hint"></p>
           <div id="drop-zone" class="drop-zone">
             <div class="upload-icon">↑</div>
             <h3>Drop your files here</h3>
-            <p class="muted">Or select files from your computer.</p>
+            <p class="muted">Or select files from this device.</p>
             <label class="button secondary" for="send-files">Choose files</label>
             <input id="send-files" type="file" multiple hidden>
             <div id="selected-files" class="selected-files"></div>
@@ -109,12 +133,22 @@
         </div>
       </section>
 
-      <!-- RECEIVE -->
+      <!-- INBOX -->
       <section class="page" id="page-receive">
-        <div class="page-intro"><p>Files uploaded by this device or explicitly shared with it appear here.</p></div>
+        <div class="page-intro"><p id="receive-intro">Files sent to this device appear here.</p></div>
         <div class="panel">
-          <div class="panel-heading"><div><span class="eyebrow">YOUR INBOX</span><h3>Available files</h3></div><button id="refresh-files" class="button secondary">↻ Refresh</button></div>
+          <div class="panel-heading">
+            <div><span class="eyebrow">YOUR INBOX</span><h3>Received</h3></div>
+            <div class="heading-actions">
+              <button class="button secondary admin-only hidden js-open-folder" type="button">📂 Open folder</button>
+              <button id="refresh-files" class="button secondary">↻ Refresh</button>
+            </div>
+          </div>
           <div id="receive-files" class="file-list"><div class="empty-state">Loading files…</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-heading"><div><span class="eyebrow">OUTBOX</span><h3>Sent</h3></div></div>
+          <div id="sent-files" class="file-list"><div class="empty-state">Loading files…</div></div>
         </div>
       </section>
 
@@ -133,14 +167,14 @@
 
       <!-- HISTORY -->
       <section class="page" id="page-history">
-        <div class="page-intro"><p>Review files currently managed by RiftTransfer.</p></div>
+        <div class="page-intro"><p>Every file RiftTransfer is currently managing, and where it went.</p></div>
         <div class="panel">
           <div class="panel-heading"><div><span class="eyebrow">TRANSFER LOG</span><h3>File history</h3></div><button id="refresh-history" class="button secondary">↻ Refresh</button></div>
           <div id="history-files" class="file-list"><div class="empty-state">Loading history…</div></div>
         </div>
       </section>
 
-      <footer>RiftTransfer <span>•</span> Local transfers, under your control.</footer>
+      <footer>RiftTransfer <span>•</span> Local transfers, under your control. <a href="#" id="change-pc" class="hidden">Change PC address</a></footer>
     </main>
   </div>
 

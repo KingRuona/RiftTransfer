@@ -1,5 +1,3 @@
 fastapi
-uvicorn[standard]
-python-multipart
+uvicorn
 qrcode[pil]
-pyinstaller

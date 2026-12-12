@@ -1,9 +1,12 @@
-﻿.venv/
+.venv/
 __pycache__/
 *.py[cod]
 .rift_admin_secret
 rifttransfer.db
 Received/
+build/
+dist/
+*.spec
 .env
 .env.*
 !.env.example
