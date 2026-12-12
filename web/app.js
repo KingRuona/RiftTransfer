@@ -308,7 +308,8 @@ async function loadIdentity() {
 
   if (state.deviceToken) {
     try {
-      state.device = await request("/api/devices/me");
+      const me = await request("/api/devices/me");
+      state.device = me.device || me;
       return "device";
     } catch {
       state.deviceToken = null;
@@ -883,7 +884,7 @@ function createFileRow(file, adminMode = false) {
       try {
         await request(`/api/admin/files/${encodeURIComponent(file.id)}/share`, {
           method: "POST",
-          body: JSON.stringify({ device_id: Number(shareSelect.value) }),
+          body: JSON.stringify({ device_id: shareSelect.value }),
         });
         showToast("File shared with the selected device.");
         await refreshFiles();
@@ -1024,7 +1025,7 @@ async function uploadOneFile(file, targetDeviceId) {
       filename: file.name,
       size: file.size,
       ...(state.adminToken && targetDeviceId
-        ? { target_device_id: Number(targetDeviceId) }
+        ? { target_device_id: targetDeviceId }
         : {}),
     }),
   });

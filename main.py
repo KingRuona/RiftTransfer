@@ -712,6 +712,13 @@ async def upload_chunk(
 
     return {"ok": True, "chunk": chunk_index, "bytes": len(data)}
 
+def free_disk_name(filename: str) -> str:
+    path = Path(filename)
+    candidate, n = filename, 1
+    while (RECEIVED / candidate).exists():
+        candidate = f"{path.stem} ({n}){path.suffix}"
+        n += 1
+    return candidate
 
 @app.post("/api/upload/finish")
 def upload_finish(
@@ -750,7 +757,7 @@ def upload_finish(
             detail=f"Upload incomplete: {len(missing)} chunk(s) missing",
         )
 
-    disk_name = f"{uuid.uuid4().hex}.bin"
+    disk_name = free_disk_name(session["filename"])
     final_path = RECEIVED / disk_name
     upload_dir = Path(session["upload_dir"])
 
